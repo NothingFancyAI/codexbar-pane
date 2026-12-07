@@ -201,9 +201,33 @@ export class UsageClient {
         if (!usage || typeof usage !== 'object')
             return null;
 
+        const antigravity = this._antigravityGeminiWindows(payload, usage);
+        if (antigravity)
+            return antigravity;
+
         const windows: RawWindow[] = [];
         for (const key of ['primary', 'secondary', 'tertiary', 'quaternary']) {
             const w = this._parseLabeledWindow(usage[key]);
+            if (w)
+                windows.push(w);
+        }
+        return windows.length ? windows : null;
+    }
+
+    /**
+     * Antigravity uses primary/secondary for model buckets (both 5-hour) and
+     * places the 5-hour + weekly Gemini windows under extraRateWindows.
+     */
+    private _antigravityGeminiWindows(payload: any, usage: any): RawWindow[] | null {
+        const provider = payload?.provider ?? usage?.identity?.providerID;
+        if (provider !== 'antigravity' || !Array.isArray(usage.extraRateWindows))
+            return null;
+
+        const windows: RawWindow[] = [];
+        for (const entry of usage.extraRateWindows) {
+            if (typeof entry?.id !== 'string' || !entry.id.startsWith('antigravity-quota-summary-gemini-'))
+                continue;
+            const w = this._parseLabeledWindow(entry.window);
             if (w)
                 windows.push(w);
         }

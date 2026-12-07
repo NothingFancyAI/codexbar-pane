@@ -53,6 +53,7 @@ const LOGO_BY_ID: Record<string, string> = {
     codex: 'openai.svg',
     openai: 'openai.svg',
     gemini: 'gemini.svg',
+    antigravity: 'gemini.svg',
     claude: 'claude.svg',
     anthropic: 'claude.svg',
     copilot: 'copilot.svg',
