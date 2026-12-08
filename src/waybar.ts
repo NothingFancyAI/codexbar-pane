@@ -63,8 +63,12 @@ function bar(pct: number): string {
     return '█'.repeat(filled) + '░'.repeat(BAR_CELLS - filled);
 }
 
-function tooltipLine(w: UsageWindow, tone: Tone): string {
-    const label = windowLabel(w.windowSeconds).padEnd(6);
+function windowTitle(w: UsageWindow): string {
+    return w.label || windowLabel(w.windowSeconds);
+}
+
+function tooltipLine(w: UsageWindow, tone: Tone, labelWidth: number): string {
+    const label = windowTitle(w).padEnd(labelWidth);
     const pct = `${Math.round(w.usedPercent)}%`.padStart(4);
     const line = `<tt>${escape(label)} ${span(TEXT_HEX[tone], bar(w.usedPercent))} ${escape(pct)}</tt>`;
     return w.resetDescription ? `${line}  ${escape(w.resetDescription)}` : line;
@@ -118,12 +122,16 @@ async function fetchOutput(provider: ProviderConfig): Promise<WaybarOutput> {
         result?.usage.accountEmail ? `  ${escape(result.usage.accountEmail)}` : ''}`;
 
     const hot = windows.filter((_, i) => tones[i] === 'bad')
-        .map(w => `${windowLabel(w.windowSeconds).toLowerCase()} window at ${Math.round(w.usedPercent)}%`);
+        .map(w => `${(windowTitle(w) || 'usage').toLowerCase()} window at ${Math.round(w.usedPercent)}%`);
     trackCritical(provider, hot.length > 0, hot.join(', '));
+
+    const tooltipWindows = result?.usage.breakdown?.length ? result.usage.breakdown : windows;
+    const labelWidth = Math.max(6, ...tooltipWindows.map(w => windowTitle(w).length));
+    const tooltipLines = tooltipWindows.map(w => tooltipLine(w, toneFromPct(w.usedPercent, warn, critical), labelWidth));
 
     return {
         text: `${badge(provider)} ${numbers.join('<span alpha="60%">·</span>')}`,
-        tooltip: [header, ...windows.map((w, i) => tooltipLine(w, tones[i]))].join('\n'),
+        tooltip: [header, ...tooltipLines].join('\n'),
         class: [TONE_CLASS[worst]],
         percentage: Math.round(short.usedPercent),
     };

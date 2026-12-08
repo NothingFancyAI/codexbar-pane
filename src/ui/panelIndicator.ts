@@ -223,13 +223,13 @@ export class CodexBarIndicator extends PanelMenu.Button {
         );
 
         const lines: TooltipLine[] = [{
-            label: '5 hour',
+            label: short.label || '5 hour',
             value: `${Math.round(short.pct)}%${short.leftLabel ? ` · ${short.leftLabel}` : ''}`,
             tone: short.tone,
         }];
         if (week) {
             lines.push({
-                label: '1 week',
+                label: week.label || '1 week',
                 value: `${Math.round(week.pct)}%${week.leftLabel ? ` · ${week.leftLabel}` : ''}`,
                 tone: week.tone,
                 week: true,

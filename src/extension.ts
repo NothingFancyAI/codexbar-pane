@@ -171,6 +171,7 @@ export default class CodexBarExtension extends Extension {
             const critical = provider.criticalPct ?? DEFAULT_CRITICAL_PCT;
 
             const view = (w: UsageWindow): WindowView => ({
+                label: w.label,
                 pct: w.usedPercent,
                 tone: toneFromPct(w.usedPercent, warn, critical),
                 leftLabel: w.resetDescription,

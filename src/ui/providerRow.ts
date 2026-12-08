@@ -9,6 +9,7 @@ import {Tone, TONE_HEX, windowLabel} from '../lib/tone.js';
 import {RingGlyph} from './ringGlyph.js';
 
 export interface WindowView {
+    label?: string;
     pct: number;
     tone: Tone;
     leftLabel: string;       // resetDescription / time-left, rendered in tone
@@ -168,14 +169,14 @@ export class ProviderRow {
             week ? {pct: week.pct, tone: week.tone} : null,
         );
 
-        this._primaryLabel.set_text(windowLabel(short.windowSeconds) || '5 HOUR');
+        this._primaryLabel.set_text(short.label || windowLabel(short.windowSeconds) || '5 HOUR');
         this._setFill(this._primaryFill, PRIMARY_BAR_W, short.pct, short.tone);
         this._primaryLeft.set_text(short.leftLabel || `${shortPct}%`);
         this._primaryLeft.set_style(`color: ${TONE_HEX[short.tone]};`);
 
         if (week) {
             this._secondaryBox.show();
-            this._secondaryLabel.set_text(windowLabel(week.windowSeconds) || 'WEEK');
+            this._secondaryLabel.set_text(week.label || windowLabel(week.windowSeconds) || 'WEEK');
             this._setFill(this._secondaryFill, SECONDARY_BAR_W, week.pct, week.tone);
             this._secondaryLeft.set_text(week.leftLabel || `${weekPct}%`);
             this._secondaryLeft.set_style(`color: ${TONE_HEX[week.tone]};`);

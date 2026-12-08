@@ -15,6 +15,7 @@ const CLI_PATHS = [
 
 /** A single normalized usage window/tier. */
 export interface UsageWindow {
+    label?: string;
     usedPercent: number;
     resetDescription: string;
     windowSeconds: number;
@@ -28,6 +29,8 @@ export interface Usage {
     secondary: UsageWindow | null;
     tertiary: UsageWindow | null;
     quaternary: UsageWindow | null;
+    // Optional per-item rows (e.g. individual credit grants) for rich tooltips.
+    breakdown?: UsageWindow[];
 }
 
 export interface NormalizedUsage {
@@ -35,6 +38,7 @@ export interface NormalizedUsage {
 }
 
 interface RawWindow {
+    label?: string;
     used: number;
     limit: number;
     percent: number;
@@ -155,10 +159,14 @@ export class UsageClient {
             .sort((a, b) => (a.window_seconds || 0) - (b.window_seconds || 0));
 
         const mapWindow = (w: RawWindow | undefined): UsageWindow | null => w ? {
+            ...(w.label ? {label: w.label} : {}),
             usedPercent: w.percent * 100,
             resetDescription: this._formatReset(w.reset_after_seconds) || w.reset_description || '',
             windowSeconds: w.window_seconds,
         } : null;
+
+        const breakdownRaw = this._parseBreakdown(payload);
+        const breakdown = breakdownRaw?.map(w => mapWindow(w)).filter((w): w is UsageWindow => w !== null);
 
         return {
             usage: {
@@ -169,6 +177,7 @@ export class UsageClient {
                 secondary: mapWindow(ordered[1]),
                 tertiary: mapWindow(ordered[2]),
                 quaternary: mapWindow(ordered[3]),
+                ...(breakdown && breakdown.length ? {breakdown} : {}),
             },
         };
     }
@@ -234,7 +243,17 @@ export class UsageClient {
         return windows.length ? windows : null;
     }
 
-    /** Parse one codexbar window: usedPercent (0-100) plus a window duration. */
+    private _parseBreakdown(payload: any): RawWindow[] | null {
+        const usage = payload?.usage ?? payload;
+        if (!Array.isArray(usage?.breakdown))
+            return null;
+        const rows = usage.breakdown
+            .map((entry: any) => this._parseLabeledWindow(entry))
+            .filter((w: RawWindow | null): w is RawWindow => w !== null);
+        return rows.length ? rows : null;
+    }
+
+    /** Parse one codexbar window: usedPercent (0-100) plus a duration or explicit label. */
     private _parseLabeledWindow(obj: any): RawWindow | null {
         if (!obj || typeof obj !== 'object' || obj.usedPercent === undefined)
             return null;
@@ -243,9 +262,17 @@ export class UsageClient {
         if (isNaN(percent))
             return null;
 
-        const windowSeconds = obj.windowSeconds !== undefined
-            ? parseFloat(obj.windowSeconds)
-            : parseFloat(obj.windowMinutes) * 60;
+        const label = typeof obj.label === 'string' && obj.label.trim() ? obj.label.trim() : undefined;
+        let windowSeconds: number;
+        if (obj.windowSeconds !== undefined)
+            windowSeconds = parseFloat(obj.windowSeconds);
+        else if (obj.windowMinutes !== undefined)
+            windowSeconds = parseFloat(obj.windowMinutes) * 60;
+        else if (label)
+            windowSeconds = 0;
+        else
+            return null;
+
         if (isNaN(windowSeconds))
             return null;
 
@@ -257,6 +284,7 @@ export class UsageClient {
         }
 
         return {
+            ...(label ? {label} : {}),
             used: percent,
             limit: 1,
             percent,
